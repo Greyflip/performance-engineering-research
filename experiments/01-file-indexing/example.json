@@ -1,0 +1,145 @@
+{
+  "description": "Five synthetic rows from the workload with invented timestamps. Apply each batch to a fresh copy of initial_rows. Compare payload bytes after hex decoding.",
+  "initial_rows": [
+    {
+      "path": "d000/f000000.bin",
+      "size_bytes": 24,
+      "mtime_ns": 1000,
+      "payload_hex": "000000007878787878787878787878787878787878787878"
+    },
+    {
+      "path": "d000/f000001.bin",
+      "size_bytes": 24,
+      "mtime_ns": 1001,
+      "payload_hex": "000000007878787878787878787878787878787878787878"
+    },
+    {
+      "path": "d000/f000002.bin",
+      "size_bytes": 26,
+      "mtime_ns": 1002,
+      "payload_hex": "0200000078787878787878787878787878787878787878787878"
+    },
+    {
+      "path": "d000/f000003.bin",
+      "size_bytes": 27,
+      "mtime_ns": 1003,
+      "payload_hex": "030000007878787878787878787878787878787878787878787878"
+    },
+    {
+      "path": "d000/f000032.bin",
+      "size_bytes": 24,
+      "mtime_ns": 1004,
+      "payload_hex": "200000007878787878787878787878787878787878787878"
+    }
+  ],
+  "query": {
+    "prefix": "d000/f",
+    "minimum_bytes": 24,
+    "limit": 3
+  },
+  "initial_expected": {
+    "paths": [
+      "d000/f000000.bin",
+      "d000/f000001.bin",
+      "d000/f000002.bin"
+    ],
+    "duplicate_groups": [
+      [
+        "d000/f000000.bin",
+        "d000/f000001.bin"
+      ]
+    ]
+  },
+  "valid_batch": [
+    {
+      "op": "modify",
+      "path": "d000/f000001.bin",
+      "expected_mtime_ns": 1001,
+      "copy_bytes_from": "d000/f000002.bin",
+      "new_mtime_ns": 1101
+    },
+    {
+      "op": "delete",
+      "path": "d000/f000002.bin",
+      "expected_mtime_ns": 1002
+    },
+    {
+      "op": "rename",
+      "path": "d000/f000003.bin",
+      "expected_mtime_ns": 1003,
+      "target": "d500/f500000.bin"
+    },
+    {
+      "op": "add",
+      "row": {
+        "path": "d600/f600000.bin",
+        "size_bytes": 26,
+        "mtime_ns": 1002,
+        "payload_hex": "0200000078787878787878787878787878787878787878787878"
+      }
+    }
+  ],
+  "valid_expected": {
+    "paths": [
+      "d000/f000000.bin",
+      "d000/f000001.bin",
+      "d000/f000032.bin"
+    ],
+    "duplicate_groups": [
+      [
+        "d000/f000001.bin",
+        "d600/f600000.bin"
+      ]
+    ],
+    "rows": [
+      {
+        "path": "d000/f000000.bin",
+        "size_bytes": 24,
+        "mtime_ns": 1000,
+        "payload_hex": "000000007878787878787878787878787878787878787878"
+      },
+      {
+        "path": "d000/f000001.bin",
+        "size_bytes": 26,
+        "mtime_ns": 1101,
+        "payload_hex": "0200000078787878787878787878787878787878787878787878"
+      },
+      {
+        "path": "d000/f000032.bin",
+        "size_bytes": 24,
+        "mtime_ns": 1004,
+        "payload_hex": "200000007878787878787878787878787878787878787878"
+      },
+      {
+        "path": "d500/f500000.bin",
+        "size_bytes": 27,
+        "mtime_ns": 1003,
+        "payload_hex": "030000007878787878787878787878787878787878787878787878"
+      },
+      {
+        "path": "d600/f600000.bin",
+        "size_bytes": 26,
+        "mtime_ns": 1002,
+        "payload_hex": "0200000078787878787878787878787878787878787878787878"
+      }
+    ]
+  },
+  "stale_batch": [
+    {
+      "op": "delete",
+      "path": "d000/f000000.bin",
+      "expected_mtime_ns": 1000
+    },
+    {
+      "op": "delete",
+      "path": "d000/f000001.bin",
+      "expected_mtime_ns": 1002
+    }
+  ],
+  "stale_expected": {
+    "accepted": false,
+    "failed_event_one_based": 2,
+    "rows": "initial_rows",
+    "queries_and_groups": "initial_expected"
+  }
+}
