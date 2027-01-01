@@ -61,4 +61,3 @@ Before recommending a rewrite, make the agent specify when an index becomes usab
 ## Reuse
 
 © Greyflip. This report, including the test description and aggregate results, is licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Please credit Greyflip, link to the license and indicate changes. The license covers this report only.
-
