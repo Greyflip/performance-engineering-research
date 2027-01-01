@@ -20,6 +20,41 @@
       ],
       "evidence": "Reviewed within the project. No external replication claimed.",
       "limits": "No UI, throughput at production scale, cold-cache, memory or language ranking claim."
+    },
+    {
+      "id": "E02",
+      "state": "published",
+      "title": "Does a saved index make the first correct answer faster?",
+      "completed_utc": "2027-01-01",
+      "researcher": "Greyflip",
+      "scope": "Four strategies on 1,000 synthetic files, Windows x64, CPython 3.13.5, SQLite 3.49.1. Separate earlier run includes a 10,000-file scale check.",
+      "report": "experiments/02-index-restart/E02-restart.md",
+      "report_sha256": "8b6363c710629e20e9940373d5308f8e3d1c25496528e4c81796d1915f6a349b",
+      "replication": "experiments/02-index-restart/E02-restart.md#how-to-repeat-it",
+      "analysis": "experiments/02-index-restart/E02-restart.md",
+      "data": [
+        "experiments/02-index-restart/E02-timing.csv"
+      ],
+      "evidence": "Reviewed within the project. No external replication claimed.",
+      "limits": "History was supplied. No collection cost, real-media, cold-cache or new checkpoint claim."
+    },
+    {
+      "id": "E03",
+      "state": "published",
+      "title": "Can an agent task be marked complete on stale evidence?",
+      "completed_utc": "2027-01-01",
+      "researcher": "Greyflip",
+      "scope": "Finite single-task model, 10 states, 18 events and two Python implementations.",
+      "report": "experiments/03-task-validation/E03-tasks.md",
+      "report_sha256": "805392e97c7be02b223dc4fcd448aafe18994a82eee2dbabbc814afc16ce01fd",
+      "replication": "experiments/03-task-validation/E03-tasks.md#repeat-the-comparison",
+      "analysis": "experiments/03-task-validation/E03-tasks.md",
+      "data": [
+        "experiments/03-task-validation/E03-input.txt",
+        "experiments/03-task-validation/E03-expected.txt"
+      ],
+      "evidence": "Reviewed within the project. No external replication claimed.",
+      "limits": "No real agent execution, identity authentication, general reliability guarantee or language ranking."
     }
   ],
   "findings": [
@@ -130,16 +165,120 @@
         "bootstrap",
         "control"
       ]
+    },
+    {
+      "id": "F07",
+      "study": "E02",
+      "topic": "saved-index",
+      "status": "inconclusive",
+      "question": "Does the saved grouping index itself help?",
+      "observation": "With all inputs reread, the paired rebuild/index intervals included one at 0%, 1% and 20% change. The corresponding comparisons with selective reads also included one.",
+      "decision": "Compare the index with saved rows under the same freshness guarantee.",
+      "limitation": "These full-list queries do not establish equivalence or predict a selective lookup.",
+      "next_test": "Measure repeated selective queries and save costs.",
+      "tags": [
+        "restart",
+        "sqlite",
+        "index"
+      ],
+      "evidence": "experiments/02-index-restart/E02-restart.md"
+    },
+    {
+      "id": "F08",
+      "study": "E02",
+      "topic": "selective-reads",
+      "status": "observation",
+      "question": "Where did the restart time go?",
+      "observation": "At 1% change, the same indexed design had a median elapsed ratio of 2.444 for full versus selective reads.",
+      "decision": "Measure freshness checks and the number of file reads separately.",
+      "limitation": "The simulation supplied a complete change list. Producing and retaining that history was outside the clock.",
+      "next_test": "Include the cost of tracking changes across shutdown.",
+      "tags": [
+        "restart",
+        "io",
+        "freshness"
+      ],
+      "evidence": "experiments/02-index-restart/E02-restart.md"
+    },
+    {
+      "id": "F09",
+      "study": "E02",
+      "topic": "change-history",
+      "status": "observation",
+      "question": "What happens when change history is incomplete?",
+      "observation": "A missed change hid a genuine duplicate despite matching file size and timestamp. The revised experiment recovered from 22 detectable history faults.",
+      "decision": "Use a full read or withhold an answer when continuity is uncertain.",
+      "limitation": "A trusted source that approves an incomplete history can defeat the check.",
+      "next_test": "Inject removals, renames, interrupted checkpoints and generation changes.",
+      "tags": [
+        "history",
+        "recovery",
+        "duplicates"
+      ],
+      "evidence": "experiments/02-index-restart/E02-restart.md"
+    },
+    {
+      "id": "F10",
+      "study": "E03",
+      "topic": "review-identity",
+      "status": "observation",
+      "question": "Can a replacement artifact inherit approval?",
+      "observation": "A five-event counterexample let a faulty rule complete revision 2 using the review of revision 1.",
+      "decision": "Clear approval when the result changes and require evidence for the current task, attempt, revision and content.",
+      "limitation": "The model assigns synthetic identities. It cannot authenticate real reviewers.",
+      "next_test": "Test reordered messages and repeated attempts with durable records.",
+      "tags": [
+        "agent",
+        "review",
+        "revision"
+      ],
+      "evidence": "experiments/03-task-validation/E03-tasks.md"
+    },
+    {
+      "id": "F11",
+      "study": "E03",
+      "topic": "early-completion",
+      "status": "observation",
+      "question": "Can a correct final state conceal an earlier error?",
+      "observation": "For the result-as-proof fault, 139,565 six-event sequences had a wrong completion at some point. Only 139,386 ended with a wrong completion.",
+      "decision": "Compare every transition and retain the first incorrect completion.",
+      "limitation": "The 179 additional cases are synthetic sequence counts. Their frequency in real systems is unknown.",
+      "next_test": "Test a delayed valid review after a premature completion.",
+      "tags": [
+        "agent",
+        "state",
+        "testing"
+      ],
+      "evidence": "experiments/03-task-validation/E03-tasks.md"
+    },
+    {
+      "id": "F12",
+      "study": "E03",
+      "topic": "transition-cost",
+      "status": "observation",
+      "question": "How much did a table change validation time?",
+      "observation": "The median paired Python rule/table elapsed ratio was 1.273 for the resident task workload including serialization and byte comparison.",
+      "decision": "Include a simple table baseline before changing languages.",
+      "limitation": "The experiment excludes process startup and input parsing from that ratio. It measures no AI productivity or native language speed.",
+      "next_test": "Compare the same input, output and launch boundary in each implementation.",
+      "tags": [
+        "agent",
+        "runtime",
+        "python"
+      ],
+      "evidence": "experiments/03-task-validation/E03-tasks.md"
     }
   ],
   "questions": [
     {
       "id": "Q01",
-      "state": "proposed",
+      "state": "studied",
       "from": "F01",
       "question": "Does a saved index reduce time to the first correct result after restart?",
       "design": "Compare rebuilding with reopening plus freshness checks after 0%, 1% and 20% changes.",
-      "reject_if": "A single missed change invalidates the faster answer."
+      "reject_if": "A single missed change invalidates the faster answer.",
+      "study": "E02",
+      "limits": "Fixed synthetic inventory. Real history capture cost and durable recovery remain open."
     },
     {
       "id": "Q02",

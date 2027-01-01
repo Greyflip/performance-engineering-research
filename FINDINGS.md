@@ -2,9 +2,9 @@
 
 [Research home](README.md) · [Machine-readable catalog](catalog.json) · [How to contribute](CONTRIBUTING.md)
 
-**One completed study · Six findings · Five proposed tests**
+**Three completed studies · Twelve findings · Four proposed tests**
 
-These findings come from [Experiment 01](experiments/01-file-indexing/REPORT.md) on one machine. F02 and F03 remain inconclusive. The other four describe bounded observations. This is a decision aid for planning a test on your own workload. None of the findings establishes a universal default.
+The studies cover [preparation](experiments/01-file-indexing/REPORT.md), [restart](experiments/02-index-restart/E02-restart.md) and [task validation](experiments/03-task-validation/E03-tasks.md). F02, F03 and F07 remain inconclusive. All three studies use synthetic inputs. No language ranking or general claim about agent behavior follows.
 
 | Decision | Finding | Evidence status |
 |---|---|---|
@@ -14,6 +14,12 @@ These findings come from [Experiment 01](experiments/01-file-indexing/REPORT.md)
 | Can an unchanged count hide a wrong index? | [F04](#f04) | observation |
 | How should missing identity metadata be handled? | [F05](#f05) | observation |
 | Can the timing procedure detect its own noise? | [F06](#f06) | observation |
+| Does the saved grouping index itself help? | [F07](#f07) | inconclusive |
+| Where did the restart time go? | [F08](#f08) | observation |
+| What happens when change history is incomplete? | [F09](#f09) | observation |
+| Can a replacement artifact inherit approval? | [F10](#f10) | observation |
+| Can a correct final state conceal an earlier error? | [F11](#f11) | observation |
+| How much did a table change validation time? | [F12](#f12) | observation |
 
 ## What we learned
 
@@ -77,13 +83,73 @@ Both reference-query controls met their prespecified bounds. The median ratios w
 
 **Next test.** Run a separate identical-work control for any new phase supporting a decision.
 
+### F07
+
+**Does the saved grouping index itself help?**
+
+With all inputs reread, the paired rebuild/index intervals included one at 0%, 1% and 20% change. The corresponding comparisons with selective reads also included one. [Evidence](experiments/02-index-restart/E02-restart.md)
+
+**Use it.** Compare the index with saved rows under the same freshness guarantee. These full-list queries do not establish equivalence or predict a selective lookup.
+
+**Next test.** Measure repeated selective queries and save costs.
+
+### F08
+
+**Where did the restart time go?**
+
+At 1% change, the same indexed design had a median elapsed ratio of 2.444 for full versus selective reads. [Evidence](experiments/02-index-restart/E02-restart.md)
+
+**Use it.** Measure freshness checks and the number of file reads separately. The simulation supplied a complete change list. Producing and retaining that history was outside the clock.
+
+**Next test.** Include the cost of tracking changes across shutdown.
+
+### F09
+
+**What happens when change history is incomplete?**
+
+A missed change hid a genuine duplicate despite matching file size and timestamp. The revised experiment recovered from 22 detectable history faults. [Evidence](experiments/02-index-restart/E02-restart.md)
+
+**Use it.** Use a full read or withhold an answer when continuity is uncertain. A trusted source that approves an incomplete history can defeat the check.
+
+**Next test.** Inject removals, renames, interrupted checkpoints and generation changes.
+
+### F10
+
+**Can a replacement artifact inherit approval?**
+
+A five-event counterexample let a faulty rule complete revision 2 using the review of revision 1. [Evidence](experiments/03-task-validation/E03-tasks.md)
+
+**Use it.** Clear approval when the result changes and require evidence for the current task, attempt, revision and content. The model assigns synthetic identities. It cannot authenticate real reviewers.
+
+**Next test.** Test reordered messages and repeated attempts with durable records.
+
+### F11
+
+**Can a correct final state conceal an earlier error?**
+
+For the result-as-proof fault, 139,565 six-event sequences had a wrong completion at some point. Only 139,386 ended with a wrong completion. [Evidence](experiments/03-task-validation/E03-tasks.md)
+
+**Use it.** Compare every transition and retain the first incorrect completion. The 179 additional cases are synthetic sequence counts. Their frequency in real systems is unknown.
+
+**Next test.** Test a delayed valid review after a premature completion.
+
+### F12
+
+**How much did a table change validation time?**
+
+The median paired Python rule/table elapsed ratio was 1.273 for the resident task workload including serialization and byte comparison. [Evidence](experiments/03-task-validation/E03-tasks.md)
+
+**Use it.** Include a simple table baseline before changing languages. The experiment excludes process startup and input parsing from that ratio. It measures no AI productivity or native language speed.
+
+**Next test.** Compare the same input, output and launch boundary in each implementation.
+
+## Q01 · Restart study completed
+
+[Experiment 02](experiments/02-index-restart/E02-restart.md) tested our original question on a fixed synthetic inventory. The cost of collecting and repairing real change history remains open. See [F08](#f08) and [F09](#f09).
+
 ## Open research questions
 
-These are proposals, with no results yet. Pick one, explain what would change your mind and [propose a study](CONTRIBUTING.md). Keep negative results, including failed controls.
-
-### Q01 · Does a saved index reduce time to the first correct result after restart?
-
-Compare rebuilding with reopening plus freshness checks after 0%, 1% and 20% changes. A single missed change invalidates the faster answer. This follows from [F01](#f01).
+Q02–Q05 are proposals. Experiment 03 tested a deterministic validator. Q03 and Q05 would require studying actual coding behavior. [Propose a study](CONTRIBUTING.md) and explain what result would change your recommendation.
 
 ### Q02 · When does moving identical work to native code pay off?
 
