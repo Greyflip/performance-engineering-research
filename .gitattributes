@@ -1,0 +1,5 @@
+# Keep the exact reference bytes used by the Experiment 01 checker on every platform.
+experiments/01-file-indexing/example.json text eol=lf
+experiments/01-file-indexing/queries.json text eol=lf
+# The catalog identifies the canonical LF bytes of the original report.
+experiments/01-file-indexing/REPORT.md text eol=lf

@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Please cite this collection with the experiment identifier and the exact GitHub revision used."
+type: dataset
+title: "Performance Engineering Research"
+authors:
+  - name: "Greyflip"
+url: "https://github.com/Greyflip/performance-engineering-research"
+abstract: "Synthetic test cases, expected output data, aggregate measurements and protocols for research into software performance and AI-assisted engineering."
+keywords:
+  - software performance
+  - reproducibility
+  - coding agents

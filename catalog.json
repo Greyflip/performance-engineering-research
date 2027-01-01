@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "title": "Performance Engineering Research",
+  "studies": [
+    {
+      "id": "E01",
+      "state": "published",
+      "title": "What does a file index buy you?",
+      "completed_utc": "2027-01-01",
+      "researcher": "Greyflip",
+      "scope": "10,000 tiny generated files on one Windows x64 host. CPython 3.13.5 and SQLite 3.49.1. No native comparison.",
+      "report": "experiments/01-file-indexing/REPORT.md",
+      "report_sha256": "da4175ee4d1a7597297078f8fb7d942b94fde864d12d5d2c73c2d7b7b75b3131",
+      "replication": "experiments/01-file-indexing/REPLICATION.md",
+      "analysis": "experiments/01-file-indexing/RESEARCH.md",
+      "data": [
+        "experiments/01-file-indexing/example.json",
+        "experiments/01-file-indexing/queries.json",
+        "experiments/01-file-indexing/timings.csv"
+      ],
+      "evidence": "Reviewed within the project. No external replication claimed.",
+      "limits": "No UI, throughput at production scale, cold-cache, memory or language ranking claim."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F01",
+      "study": "E01",
+      "topic": "prepared-search",
+      "status": "observation",
+      "question": "When should a search index be reused?",
+      "observation": "A batch of 32 prepared queries took median times of 11.217 ms for reference Python and 0.287 ms for indexed Python.",
+      "decision": "Budget first-use work separately before selecting a strategy.",
+      "limitation": "A fresh view may cost more than the query savings.",
+      "next_test": "Hold the input constant and vary how many batches each view serves.",
+      "evidence": "experiments/01-file-indexing/REPORT.md",
+      "tags": [
+        "index",
+        "search",
+        "latency",
+        "reuse"
+      ]
+    },
+    {
+      "id": "F02",
+      "study": "E01",
+      "topic": "first-use",
+      "status": "inconclusive",
+      "question": "Does indexing win on the first request?",
+      "observation": "Preparation plus 32 queries took 12.093 ms versus 12.024 ms at the median. The index was lower in 14 of 24 blocks.",
+      "decision": "Sum phases within each trial before comparing medians.",
+      "limitation": "Neither a warm comparison nor the small observed gap establishes equivalence.",
+      "next_test": "Predeclare a meaningful margin and measure full first-use sessions.",
+      "evidence": "experiments/01-file-indexing/REPORT.md",
+      "tags": [
+        "first-use",
+        "startup",
+        "cost",
+        "measurement"
+      ]
+    },
+    {
+      "id": "F03",
+      "study": "E01",
+      "topic": "traversal",
+      "status": "inconclusive",
+      "question": "Which reader should handle the initial walk?",
+      "observation": "Repeat traversal medians were 1972.232 ms for pathlib and 2021.532 ms for scandir across six pairs.",
+      "decision": "Separate directory reading and validation from resident searches.",
+      "limitation": "Tiny local files and warm caches do not predict a large-media scan.",
+      "next_test": "Vary sizes and compare metadata-only work separately from reading content.",
+      "evidence": "experiments/01-file-indexing/timings.csv",
+      "tags": [
+        "filesystem",
+        "io",
+        "traversal",
+        "cache"
+      ]
+    },
+    {
+      "id": "F04",
+      "study": "E01",
+      "topic": "stale-state",
+      "status": "observation",
+      "question": "Can an unchanged count hide a wrong index?",
+      "observation": "The synthetic update changed 25 of 1,000 duplicate pairs while the total stayed fixed.",
+      "decision": "Compare exact members and test rollback after a stale second event.",
+      "limitation": "A count-only check would accept a no-op on this workload.",
+      "next_test": "Vary collision, move and stale-event order with a known complete final state.",
+      "evidence": "experiments/01-file-indexing/REPLICATION.md",
+      "tags": [
+        "duplicates",
+        "rollback",
+        "correctness",
+        "agent"
+      ]
+    },
+    {
+      "id": "F05",
+      "study": "E01",
+      "topic": "platform-metadata",
+      "status": "observation",
+      "question": "How should missing identity metadata be handled?",
+      "observation": "On this Windows setup, a cached directory entry could report zero identifiers. A later direct audit matched 10,000 retained file IDs.",
+      "decision": "Check platform documentation and test an ordinary file and a disallowed link separately.",
+      "limitation": "Post-run identity checks cannot establish what every handle was during the timed run.",
+      "next_test": "Repeat the metadata test on each supported platform and filesystem.",
+      "evidence": "experiments/01-file-indexing/RESEARCH.md",
+      "tags": [
+        "windows",
+        "metadata",
+        "file-identity",
+        "portability"
+      ]
+    },
+    {
+      "id": "F06",
+      "study": "E01",
+      "topic": "timing-control",
+      "status": "observation",
+      "question": "Can the timing procedure detect its own noise?",
+      "observation": "Both reference-query controls met their prespecified bounds. The median ratios were 1.0045 and 0.9935.",
+      "decision": "Pair identical implementations and retain failures as well as passes.",
+      "limitation": "Controls for reference queries cannot qualify update, build or traversal measurements.",
+      "next_test": "Run a separate identical-work control for any new phase supporting a decision.",
+      "evidence": "experiments/01-file-indexing/REPORT.md",
+      "tags": [
+        "statistics",
+        "noise",
+        "bootstrap",
+        "control"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q01",
+      "state": "proposed",
+      "from": "F01",
+      "question": "Does a saved index reduce time to the first correct result after restart?",
+      "design": "Compare rebuilding with reopening plus freshness checks after 0%, 1% and 20% changes.",
+      "reject_if": "A single missed change invalidates the faster answer."
+    },
+    {
+      "id": "Q02",
+      "state": "proposed",
+      "from": "F02",
+      "question": "When does moving identical work to native code pay off?",
+      "design": "Match algorithms and include startup, transport, conversion and materialization. Test one batch and repeated sessions.",
+      "reject_if": "A kernel gain lost at the public entry point cannot justify that migration."
+    },
+    {
+      "id": "Q03",
+      "state": "proposed",
+      "from": "F04",
+      "question": "Can an agent discover the right bottleneck without a hint?",
+      "design": "Give agents the same workload with and without a phase breakdown. Hold out changed membership and stale state cases.",
+      "reject_if": "A fast patch that fails a hidden correctness case is a failure."
+    },
+    {
+      "id": "Q04",
+      "state": "proposed",
+      "from": "F03",
+      "question": "What is the cost of keeping the entire index resident?",
+      "design": "Compare measured peak process memory, spill and latency for a single index at multiple sizes.",
+      "reject_if": "Partition-level results cannot substitute for simultaneous capacity."
+    },
+    {
+      "id": "Q05",
+      "state": "proposed",
+      "from": "F06",
+      "question": "Which language features reduce rework for coding agents?",
+      "design": "Keep requirements and tests fixed. Count review interventions, failed revisions and edit-to-test time separately from runtime.",
+      "reject_if": "One developer, model or successful run cannot support a general ranking."
+    }
+  ]
+}

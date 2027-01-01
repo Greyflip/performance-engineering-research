@@ -1,8 +1,22 @@
 # Performance Engineering Research
 
-**When should a coding agent change the algorithm, keep an index, or recommend another language?** This is a collection of small experiments that make those decisions testable.
+**Would you build an index for 39× faster queries if building it used almost the entire saving on the first batch?**
 
-Greyflip runs this independent research project for developers, language and tooling maintainers, and people building AI coding agents. Greyflip sets the questions and disclosure limits. OpenAI Codex assisted with experiment design, implementation, testing, analysis and a separate review of the results. The review was part of the same project. Independent replications are welcome.
+In our first experiment, the answer depended on when we started the clock. A prepared index answered 32 queries in 0.287 ms. With preparation included, the gap between the two Python medians was just 0.069 ms. Anyone recommending a rewrite should be able to say which wait the user will actually notice.
+
+Greyflip runs this independent research program for developers, language and tooling maintainers, and people building AI coding agents. We study when to change the algorithm, keep an index, use a library or change languages. Greyflip sets the questions and disclosure limits. OpenAI Codex assisted with implementation, analysis and a separate review within the project. We welcome independent results, especially ones that challenge our conclusions.
+
+## Start here
+
+| Your goal | First step |
+|---|---|
+| Make a design decision | [Browse six findings, including two inconclusive results](FINDINGS.md) |
+| Check an implementation in any language | [Try the results checker](tools/README.md) · [Walk through five files](experiments/01-file-indexing/REPLICATION.md#five-files-by-hand) |
+| Compare measurements | [Repeat Experiment 01](experiments/01-file-indexing/REPLICATION.md) · [Open the aggregate CSV](experiments/01-file-indexing/timings.csv) |
+| Research a new question | [Choose an open question](FINDINGS.md#open-research-questions) · [Plan a study](STUDY_TEMPLATE.md) |
+| Report a replication, correction or proposal | [Contribution guide](CONTRIBUTING.md) · [Open the issue chooser](https://github.com/Greyflip/performance-engineering-research/issues/new/choose) |
+
+**For researchers and agents** · [Methods](METHODOLOGY.md) · [Machine-readable catalog](catalog.json) · [Citation](CITATION.cff)
 
 ## Experiment 01 · Does a file index save time on the first search?
 
@@ -17,15 +31,39 @@ Imagine opening a file browser, typing a filter and then changing it several tim
 
 Both rows use medians across 24 blocks. The second row sums both phases inside each block before taking the median. Separately, both directory readers took roughly two seconds to walk and validate the files again. That cost is excluded from the table. No user-interface timing was collected. These data give us a reason to investigate reuse across requests. They do not establish a language winner or statistical equivalence.
 
-## Pick a starting point
+### Materials
 
-| If you want to… | Start here |
-|---|---|
-| See exactly how the test works | [Walk through five files and one failed update](experiments/01-file-indexing/REPLICATION.md#five-files-by-hand) |
-| Test your own implementation | [Replication guide](experiments/01-file-indexing/REPLICATION.md) · [Five-record example](experiments/01-file-indexing/example.json) · [All 32 expected query results](experiments/01-file-indexing/queries.json) |
-| Inspect the measurements | [Original report](experiments/01-file-indexing/REPORT.md) · [Aggregate timings in CSV](experiments/01-file-indexing/timings.csv) |
-| Design a better experiment or evaluate an agent | [Research notes, related work and open questions](experiments/01-file-indexing/RESEARCH.md) |
-| Share an independent result | [Comparison worksheet](experiments/01-file-indexing/REPLICATION.md#comparison-worksheet) |
+- [Five-row example with rollback](experiments/01-file-indexing/example.json) and [all 32 query cases with ordered answers](experiments/01-file-indexing/queries.json)
+- [Study interpretation, prior work and competing explanations](experiments/01-file-indexing/RESEARCH.md)
+- [Comparison worksheet](experiments/01-file-indexing/REPLICATION.md#comparison-worksheet)
+
+## Try a failure that a count would miss
+
+Two answers each contain ten filenames. One belongs to a different directory. Would your test notice? From the repository root, run this example in Python 3.13.5. It uses only the standard library and the published synthetic answers. No files are created by the example.
+
+```python
+import json, subprocess, sys
+from pathlib import Path
+
+tool = [sys.executable, "-I", "-S", "-B", "-X", "utf8", "tools/check_results.py"]
+data = Path("experiments/01-file-indexing/queries.json")
+cases = json.loads(data.read_bytes())["queries"]
+response = {
+    "version": 1,
+    "example": json.loads(subprocess.check_output(tool + ["--example"])),
+    "queries": [{"i": c["i"], "paths": c["expected_paths"]} for c in cases],
+}
+
+def check():
+    result = subprocess.run(tool + ["--check"], input=json.dumps(response).encode())
+    print("Exit code", result.returncode)
+
+check()
+response["queries"][1]["paths"] = response["queries"][9]["paths"]
+check()
+```
+
+The first check returns `0` for a match. The second returns `1` with `answer.mismatch` even though both lists contain ten items. This deliberately copies known answers to test the checker. To test your own work, produce **both** the five-row response and the 32 query results with your implementation. Follow the [response format](tools/README.md) and the [generation rules](experiments/01-file-indexing/REPLICATION.md#generate-the-full-workload). Keep answer checking separate from timing.
 
 ## How we decide what counts as evidence
 
